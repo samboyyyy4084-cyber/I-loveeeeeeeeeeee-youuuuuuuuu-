@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safar-E-Dil | Samir ❤️ Paridhi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #ffeef2;
+            --main-pink: #ff7899;
+            --hover-pink: #ff527b;
+            --dark-pink: #4a2d33;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--dark-pink);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .ambient-bg {
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            pointer-events: none; z-index: -1;
+            background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,238,242,1) 100%);
+        }
+
+        .game-card {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 28px;
+            box-shadow: 0 15px 35px rgba(255, 120, 153, 0.15);
+            text-align: center;
+            max-width: 550px;
+            width: 92%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: scaleUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+        }
+        .game-card.active { display: flex; }
+
+        h1, h2 { font-family: 'Fredoka One', cursive; color: var(--main-pink); margin-bottom: 15px; }
+        p { font-size: 1.1rem; line-height: 1.5; margin-bottom: 15px; }
+
+        .btn {
+            font-family: 'Fredoka One', cursive;
+            padding: 12px 32px;
+            font-size: 1.1rem;
+            background-color: var(--main-pink);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 15px rgba(255, 120, 153, 0.3);
+            margin-top: 10px;
+        }
+        .btn:hover { background-color: var(--hover-pink); transform: translateY(-2px); }
+
+        .timer-bar {
+            font-weight: bold;
+            color: var(--hover-pink);
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        canvas {
+            background: #fff9fa;
+            border: 3px dashed var(--main-pink);
+            border-radius: 16px;
+            display: block;
+            margin: 10px 0;
+            box-shadow: inset 0 0 10px rgba(255,120,153,0.05);
+            max-width: 100%;
+        }
+
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 110px);
+            grid-gap: 10px;
+            margin: 15px 0;
+            justify-content: center;
+        }
+        .puzzle-piece {
+            width: 110px;
+            height: 110px;
+            background-color: #ffd1dc;
+            border: 2px dashed var(--main-pink);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .puzzle-piece.placed {
+            background-color: #ff9eb5;
+            border-style: solid;
+            color: white;
+            transform: scale(0.95);
+        }
+
+        .input-row { display: flex; gap: 8px; margin-top: 5px; justify-content: center; }
+        .control-btn {
+            width: 110px; height: 42px; background: white;
+            border: 2px solid var(--main-pink); border-radius: 20px;
+            font-weight: bold; color: var(--main-pink); cursor: pointer;
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        .dark-terminal {
+            background: #1a0f12;
+            color: #ffb3c6;
+            width: 100vw; height: 100vh;
+            position: fixed; top: 0; left: 0;
+            display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 30px; text-align: center;
+            z-index: 10000;
+        }
+        .dark-terminal.active { display: flex; }
+        .typing-text {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1.3rem; line-height: 1.8;
+            max-width: 600px; min-height: 150px;
+            margin-bottom: 30px;
+        }
+
+        .fountain-container {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            pointer-events: none; z-index: 99999;
+        }
+        .fountain-heart {
+            position: absolute; bottom: -20px;
+            animation: flyUp linear forwards;
+        }
+
+        @keyframes scaleUp { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+        @keyframes flyUp {
+            0% { transform: translateY(0) translateX(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-105vh) translateX(var(--drift)) scale(1.5); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg" id="ambient"></div>
+    <div class="fountain-container" id="fountain"></div>
+
+    <!-- OPENING SCREEN -->
+    <div class="game-card active" id="scr-opening">
+        <h1 style="font-size: 2rem;">🌸 Welcome Paridhi</h1>
+        <p>"Yeh game sirf ek game nahi... meri feelings ka chhota sa safar hai ❤️"</p>
+        <button class="btn" onclick="startJourney()">Start Journey</button>
+    </div>
+
+    <!-- LEVEL 1: HIDDEN OBJECT HUNT -->
+    <div class="game-card" id="scr-l1">
+        <h2>🌷 Level 1: Find The Heart</h2>
+        <div class="timer-bar" id="t1">Time Left: 60s</div>
+        <p id="msg-l1">Screen par move karte huye 10 items me se chhupe <b>Hearts (❤️)</b> ko jaldi touch karo!</p>
+        <canvas id="canvasL1" width="320" height="260"></canvas>
+        <button class="btn" id="btn-l1" style="display:none;" onclick="nextScreen('scr-l1', 'scr-l2'); startL2();">Next Level 🌙</button>
+    </div>
+
+    <!-- LEVEL 2: MEMORY ROAD -->
+    <div class="game-card" id="scr-l2">
+        <h2>🌙 Level 2: Memory Road</h2>
+        <div class="timer-bar" id="t2">Time Left: 60s</div>
+        <p id="msg-l2">Character ❤️ ko aage badhao aur checkpoints collect karo!</p>
+        <canvas id="canvasL2" width="320" height="220"></canvas>
+        <div class="input-row">
+            <button class="control-btn" onclick="moveL2(-15)">◀ Move Back</button>
+            <button class="control-btn" onclick="moveL2(15)">Forward ▶</button>
+        </div>
+        <button class="btn" id="btn-l2" style="display:none;" onclick="nextScreen('scr-l2', 'scr-l3'); startL3();">Next Level ⭐</button>
+    </div>
+
+    <!-- LEVEL 3: SAVE THE HEARTS -->
+    <div class="game-card" id="scr-l3">
+        <h2>⭐ Level 3: Save The Hearts</h2>
+        <div class="timer-bar" id="t3">Time Left: 60s</div>
+        <p id="msg-l3">Basket ko handle karke upar se girte huye 20 hearts catch karo!</p>
+        <canvas id="canvasL3" width="320" height="240"></canvas>
+        <div class="input-row">
+            <button class="control-btn" onclick="moveL3(-25)">◀ Left</button>
+            <button class="control-btn" onclick="moveL3(25)">Right ▶</button>
+        </div>
+        <button class="btn" id="btn-l3" style="display:none;" onclick="nextScreen('scr-l3', 'scr-l4'); startL4();">Next Level 🎁</button>
+    </div>
+
+    <!-- LEVEL 4: PUZZLE OF FEELINGS -->
+    <div class="game-card" id="scr-l4">
+        <h2>🎁 Level 4: Puzzle Of Feelings</h2>
+        <div class="timer-bar" id="t4">Time Left: 60s</div>
+        <p id="msg-l4">Correct order me 4 pieces par ek ek karke click karke hamari picture complete karo!</p>
+        <div class="puzzle-grid" id="puz-grid"></div>
+        <button class="btn" id="btn-l4" style="display:none;" onclick="nextScreen('scr-l4', 'scr-l5'); startL5();">Enter Castle 👑</button>
+    </div>
+
+    <!-- LEVEL 5: THE CASTLE OF FOREVER -->
+    <div class="game-card" id="scr-l5">
+        <h2>👑 Level 5: The Castle Of Forever</h2>
+        <div class="timer-bar" id="t5">Time Left: 60s</div>
+        <p id="quiz-question" style="font-weight: bold; font-size:1.2rem;"></p>
+        <div id="quiz-options"></div>
+    </div>
+
+    <!-- GRAND TYPING ENDING SCREEN OVERLAY -->
+    <div class="dark-terminal" id="scr-ending">
+        <div class="typing-text" id="type-area"></div>
+        <button class="btn" id="final-msg-btn" style="display:none; background-color:#ff4d79;" onclick="triggerFinalPopup()">🌹 Read One Last Message</button>
+    </div>
+
+    <script>
+        function nextScreen(curr, next) {
+            document.getElementById(curr).classList.remove('active');
+            document.getElementById(next).classList.add('active');
+            clearInterval(globalTimer);
+        }
+
+        function startJourney() {
+            // Smoothly move to Level 1 on user click interaction
+            nextScreen('scr-opening', 'scr-l1'); 
+            startL1();
+        }
+
+        let globalTimer;
+        let timeLeft = 60;
+        function startTimer(clockId, timeoutCallback) {
+            clearInterval(globalTimer);
+            timeLeft = 60;
+            document.getElementById(clockId).innerText = `Time Left: ${timeLeft}s`;
+            globalTimer = setInterval(() => {
+                timeLeft--;
+                document.getElementById(clockId).innerText = `Time Left: ${timeLeft}s`;
+                if(timeLeft <= 0) {
+                    clearInterval(globalTimer);
+                    timeoutCallback();
+                }
+            }, 1000);
+        }
+
+        // --- LEVEL 1 ENGINE ---
+        const c1 = document.getElementById('canvasL1');
+        const ctx1 = c1.getContext('2d');
+        let l1Hearts = [];
+        let items = [];
+        let scoreL1 = 0;
+        const l1Lines = ["Your smile 😊", "Your eyes ✨", "Your kindness 🌷", "Your support 💕", "Your voice 💎", "Your laugh 🌸", "Your care 🤗", "Your jokes 🤪", "Your warmth ☀️", "You ❤️"];
+
+        function startL1() {
+            scoreL1 = 0;
+            items = [];
+            l1Hearts = [];
+            document.getElementById('btn-l1').style.display = 'none';
+            document.getElementById('msg-l1').innerHTML = "Screen par move karte huye 10 items me se chhupe <b>Hearts (❤️)</b> ko jaldi touch karo!";
+            
+            for(let i=0; i<12; i++) {
+                items.push({ x: Math.random()*260+20, y: Math.random()*200+20, dx: (Math.random()-0.5)*3, dy: (Math.random()-0.5)*3, type: ['⭐','☁️','🌸','🌿'][Math.floor(Math.random()*4)] });
+            }
+            for(let i=0; i<10; i++) {
+                l1Hearts.push({ x: Math.random()*260+20, y: Math.random()*200+20, dx: (Math.random()-0.5)*2.5, dy: (Math.random()-0.5)*2.5, clicked: false });
+            }
+            startTimer('t1', () => { alert("Time Up! Try Again 💕"); startL1(); });
+            tickL1();
+        }
+
+        function tickL1() {
+            if(!document.getElementById('scr-l1').classList.contains('active')) return;
+            ctx1.clearRect(0,0,320,260);
+            ctx1.font = "20px Arial";
+            items.forEach(it => {
+                it.x += it.dx; it.y += it.dy;
+                if(it.x<10 || it.x>300) it.dx *= -1; if(it.y<10 || it.y>240) it.dy *= -1;
+                ctx1.fillText(it.type, it.x, it.y);
+            });
+            l1Hearts.forEach((h, idx) => {
+                if(!h.clicked) {
+                    h.x += h.dx; h.y += h.dy;
+                    if(h.x<10 || h.x>300) h.dx *= -1; if(h.y<10 || h.y>240) h.dy *= -1;
+                    ctx1.fillText("❤️", h.x, h.y);
+                }
+            });
+            requestAnimationFrame(tickL1);
+        }
+
+        c1.addEventListener('click', (e) => {
+            const rect = c1.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            l1Hearts.forEach((h, i) => {
+                if(!h.clicked && Math.hypot(h.x+10 - clickX, h.y-10 - clickY) < 25) {
+                    h.clicked = true;
+                    document.getElementById('msg-l1').innerHTML = `<b>"${l1Lines[scoreL1]}"</b>`;
+                    scoreL1++;
+                    if(scoreL1 >= 10) {
+                        clearInterval(globalTimer);
+                        document.getElementById('msg-l1').innerHTML = "<b>\"Tumhari har ek baat meri favourite hai ❤️\"</b>";
+                        document.getElementById('btn-l1').style.display = 'block';
+                    }
+                }
+            });
+        });
+
+        // --- LEVEL 2 ENGINE ---
+        const c2 = document.getElementById('canvasL2');
+        const ctx2 = c2.getContext('2d');
+        let playerX = 30;
+        const checkpoints = [
+            { x: 90, label: "📸 First Talk", hit: false },
+            { x: 160, label: "📸 First Laugh", hit: false },
+            { x: 230, label: "📸 Favourite Moment", hit: false },
+            { x: 290, label: "📸 Late Night Chats", hit: false }
+        ];
+
+        function startL2() {
+            playerX = 30;
+            checkpoints.forEach(c => c.hit = false);
+            document.getElementById('btn-l2').style.display = 'none';
+            document.getElementById('msg-l2').innerHTML = "Character ❤️ ko aage badhao aur checkpoints collect karo!";
+            startTimer('t2', () => { startL2(); });
+            renderL2();
+        }
+
+        function renderL2() {
+            if(!document.getElementById('scr-l2').classList.contains('active')) return;
+            ctx2.clearRect(0,0,320,220);
+            ctx2.fillStyle = "#ebd5da"; ctx2.fillRect(0, 120, 320, 20);
+            checkpoints.forEach(cp => {
+                ctx2.font = "11px Quicksand";
+                ctx2.fillStyle = cp.hit ? "#ff527b" : "#8c767a";
+                ctx2.fillText(cp.label, cp.x - 35, 95);
+                ctx2.font = "16px Arial";
+                ctx2.fillText(cp.hit ? "🌸" : "📍", cp.x, 125);
+            });
+            ctx2.font = "24px Arial"; ctx2.fillText("❤️", playerX, 130);
+        }
+
+        function moveL2(amount) {
+            playerX = Math.max(10, Math.min(305, playerX + amount));
+            checkpoints.forEach(cp => {
+                if(!cp.hit && playerX >= cp.x - 15 && playerX <= cp.x + 15) {
+                    cp.hit = true;
+                    document.getElementById('msg-l2').innerHTML = `<b>Unlocked: ${cp.label} ✨</b>`;
+                }
+            });
+            renderL2();
+            if(playerX >= 295) {
+                let allDone = checkpoints.every(c => c.hit);
+                if(allDone) {
+                    clearInterval(globalTimer);
+                    document.getElementById('msg-l2').innerHTML = "<b>\"Har memory mere liye treasure hai 💖\"</b>";
+                    document.getElementById('btn-l2').style.display = 'block';
+                }
+            }
+        }
+        window.addEventListener('keydown', (e) => {
+            if(!document.getElementById('scr-l2').classList.contains('active')) return;
+            if(e.key==='ArrowRight' || e.key==='d') moveL2(10);
+            if(e.key==='ArrowLeft' || e.key==='a') moveL2(-10);
+        });
+
+        // --- LEVEL 3 ENGINE ---
+        const c3 = document.getElementById('canvasL3');
+        const ctx3 = c3.getContext('2d');
+        let basketX = 130;
+        let fallingHearts = [];
+        let scoreL3 = 0;
+        let l3Interval;
+
+        function startL3() {
+            scoreL3 = 0; fallingHearts = []; basketX = 130;
+            document.getElementById('btn-l3').style.display = 'none';
+            document.getElementById('msg-l3').innerHTML = "Basket ko handle karke upar se girte huye 20 hearts catch karo!";
+            startTimer('t3', () => { clearInterval(l3Interval); startL3(); });
+            
+            clearInterval(l3Interval);
+            l3Interval = setInterval(() => {
+                if(document.getElementById('scr-l3').classList.contains('active')) {
+                    fallingHearts.push({ x: Math.random()*280 + 10, y: 0, speed: Math.random()*2 + 2 });
+                }
+            }, 800);
+            tickL3();
+        }
+
+        function tickL3() {
+            if(!document.getElementById('scr-l3').classList.contains('active')) return;
+            ctx3.clearRect(0,0,320,240);
+            ctx3.fillStyle = "#ff7899";
+            ctx3.fillRect(basketX, 215, 60, 15);
+            ctx3.font = "11px Quicksand"; ctx3.fillStyle = "#fff";
+            ctx3.fillText("BASKET", basketX+10, 227);
+
+            fallingHearts.forEach((h, i) => {
+                h.y += h.speed;
+                ctx3.font = "18px Arial";
+                ctx3.fillText("❤️", h.x, h.y);
+                
+                if(h.y >= 205 && h.y <= 225 && h.x >= basketX - 10 && h.x <= basketX + 60) {
+                    fallingHearts.splice(i, 1);
+                    scoreL3++;
+                    if(scoreL3 % 5 === 0 && scoreL3 <= 15) {
+                        const l3Msgs = ["You make everything better. 🥰", "You make me smile. 🤗", "You make me feel lucky. 🍀"];
+                        document.getElementById('msg-l3').innerHTML = `<b>"${l3Msgs[(scoreL3/5)-1]}"</b>`;
+                    }
+                    if(scoreL3 >= 20) {
+                        clearInterval(globalTimer);
+                        clearInterval(l3Interval);
+                        document.getElementById('msg-l3').innerHTML = "<b>\"Meri duniya tumse hi roshan hai ✨\" (Score: 20/20)</b>";
+                        document.getElementById('btn-l3').style.display = 'block';
+                    }
+                }
+                if(h.y > 240) fallingHearts.splice(i, 1);
+            });
+            requestAnimationFrame(tickL3);
+        }
+
+        function moveL3(amt) { basketX = Math.max(0, Math.min(260, basketX + amt)); }
+        window.addEventListener('keydown', (e) => {
+            if(!document.getElementById('scr-l3').classList.contains('active')) return;
+            if(e.key==='ArrowRight' || e.key==='d') moveL3(20);
+            if(e.key==='ArrowLeft' || e.key==='a') moveL3(-20);
+        });
+
+        // --- LEVEL 4 ENGINE ---
+        let puzzleState = [false, false, false, false];
+        const emojis = ["👩‍❤️‍👨", "💞", "✨", "👑"];
+        function startL4() {
+            puzzleState = [false, false, false, false];
+            document.getElementById('btn-l4').style.display = 'none';
+            document.getElementById('msg-l4').innerHTML = "Correct order me 4 pieces par ek ek karke click karke hamari picture complete karo!";
+            const grid = document.getElementById('puz-grid');
+            grid.innerHTML = "";
+            startTimer('t4', () => { startL4(); });
+            for(let i=0; i<4; i++) {
+                let p = document.createElement('div');
+                p.classList.add('puzzle-piece');
+                p.innerText = "?";
+                p.onclick = () => {
+                    if(!puzzleState[i]) {
+                        puzzleState[i] = true;
+                        p.innerText = emojis[i];
+                        p.classList.add('placed');
+                        checkPuzzle();
+                    }
+                };
+                grid.appendChild(p);
+            }
+        }
+        function checkPuzzle() {
+            if(puzzleState.every(b => b)) {
+                clearInterval(globalTimer);
+                document.getElementById('msg-l4').innerHTML = "<b>\"Jitne pieces milkar yeh picture complete karte hain, utni hi yaadein milkar meri duniya complete karti hain ❤️\"</b>";
+                document.getElementById('btn-l4').style.display = 'block';
+            }
+        }
+
+        // --- LEVEL 5 QUIZ ENGINE ---
+        let currentQ = 0;
+        const questions = [
+            { q: "Who is the cutest person? 😜" },
+            { q: "Who makes me hap
